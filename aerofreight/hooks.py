@@ -50,6 +50,7 @@ doctype_js = {
     "Opportunity" : "public/js/opportunity.js",
     "Sales Invoice" : "public/js/sales_invoice.js",
     "Landed Cost Voucher" : "public/js/landed_cost_voucher.js",
+    "Stock Settings": "public/js/stock_settings.js",
     }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 doctype_list_js = {"Sales Invoice" : "public/js/sales_invoice_list.js"}
@@ -159,6 +160,11 @@ doctype_list_js = {"Sales Invoice" : "public/js/sales_invoice_list.js"}
 #         "validate": "aerofreight.aerofreight.overrides.customer.validate"
 #     }
 # }
+doc_events = {
+	"Stock Settings": {
+		"validate": "aerofreight.aerofreight.overrides.stock_ledger_entry.validate_freeze_scope",
+	},
+}
 
 # Scheduled Tasks
 # ---------------
@@ -217,8 +223,8 @@ override_whitelisted_methods = {
 }
 
 override_doctype_class = {
-    "Landed Cost Voucher":
-        "aerofreight.aerofreight.overrides.landed_cost_voucher.CustomLandedCostVoucher"
+    "Landed Cost Voucher":"aerofreight.aerofreight.overrides.landed_cost_voucher.CustomLandedCostVoucher",
+    "Stock Ledger Entry": "aerofreight.aerofreight.overrides.stock_ledger_entry.CustomStockLedgerEntry"
 }
 
 #
@@ -298,3 +304,4 @@ fixtures = [
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+after_migrate = ["aerofreight.aerofreight.setup.create_stock_freeze_custom_fields"]
