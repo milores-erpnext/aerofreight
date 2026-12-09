@@ -1,68 +1,6 @@
 # # Copyright (c) 2026, Milores and contributors
 # # For license information, please see license.txt
 
-# # import frappe
-# from frappe import _
-
-
-# def execute(filters: dict | None = None):
-# 	"""Return columns and data for the report.
-
-# 	This is the main entry point for the report. It accepts the filters as a
-# 	dictionary and should return columns and data. It is called by the framework
-# 	every time the report is refreshed or a filter is updated.
-# 	"""
-# 	columns = get_columns()
-# 	data = get_data()
-
-# 	return columns, data
-
-# def execute_snapshot_report(filters: dict | None = None):
-# 	"""Return columns and data for the report.
-
-# 	This is the main entry point for snapshot report. When 'Synced
-# 	Report' is enabled in report, framework will call this method
-# 	every time the report is refreshed or a filter is updated. It
-# 	accepts the same filters as normal execute. But a utility method -
-# 	get_latest_sync, is also imported.
-
-# 	"""
-# 	from frappe.database.duckdb.database import get_latest_sync
-
-# 	columns = get_columns()
-# 	data = get_data()
-
-# 	return columns, data
-
-# def get_columns() -> list[dict]:
-# 	"""Return columns for the report.
-
-# 	One field definition per column, just like a DocType field definition.
-# 	"""
-# 	return [
-# 		{
-# 			"label": _("Column 1"),
-# 			"fieldname": "column_1",
-# 			"fieldtype": "Data",
-# 		},
-# 		{
-# 			"label": _("Column 2"),
-# 			"fieldname": "column_2",
-# 			"fieldtype": "Int",
-# 		},
-# 	]
-
-
-# def get_data() -> list[list]:
-# 	"""Return data for the report.
-
-# 	The report data is a list of rows, with each row being a list of cell values.
-# 	"""
-# 	return [
-# 		["Row 1", 1],
-# 		["Row 2", 2],
-# 	]
-
 import frappe
 from frappe import _
 from frappe.utils import date_diff, flt, getdate, nowdate
@@ -145,17 +83,28 @@ def get_data(filters):
     )
 
     months = max(date_diff(filters.to_date, filters.from_date) + 1, 1) / 30.0
-    fast = flt(filters.get("fast_threshold") or 50)
-    slow = flt(filters.get("slow_threshold") or 10)
     today = getdate(nowdate())
 
     for r in rows:
         r.avg_monthly_sales = flt(r.sold_qty) / months
         r.days_since_sale = date_diff(today, r.last_sale) if r.last_sale else None
-        if r.avg_monthly_sales >= fast:
-            r.category = "Fast Moving"
-        elif r.avg_monthly_sales < slow:
+
+    fast_pct = flt(filters.get("fast_percent"))
+    slow_pct = flt(filters.get("slow_percent"))
+    if fast_pct + slow_pct > 100:
+        frappe.throw(_("Fast % and Slow % together cannot be more than 100"))
+
+    # rank by sales: top items Fast, bottom items Slow, rest Average
+    ranked = sorted(rows, key=lambda r: r.avg_monthly_sales, reverse=True)
+    total = len(ranked)
+    fast_cut = int(total * fast_pct / 100)
+    average_cut = int(total * (100 - slow_pct) / 100)
+
+    for index, r in enumerate(ranked):
+        if r.avg_monthly_sales <= 0 or index >= average_cut:
             r.category = "Slow Moving"
+        elif index < fast_cut:
+            r.category = "Fast Moving"
         else:
             r.category = "Average Moving"
     return rows
@@ -200,4 +149,3 @@ def get_summary(data):
         {"value": count("Slow Moving"), "label": _("Slow Moving"), "datatype": "Int", "indicator": "Red"},
         {"value": slow_value, "label": _("Stock Value Locked in Slow Movers"), "datatype": "Currency", "indicator": "Red"},
     ]
-	

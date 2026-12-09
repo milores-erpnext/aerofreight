@@ -54,17 +54,19 @@ frappe.query_reports["Item Movement Analysis"] = {
 			default: frappe.datetime.get_today(),
 			reqd: 1,
 		},
-		{
-			fieldname: "fast_threshold",
-			label: __("Fast if Avg Monthly Sales >="),
+				{
+			fieldname: "fast_percent",
+			label: __("Fast Moving % (top items)"),
 			fieldtype: "Float",
-			default: 50,
+			default: 20,
+			reqd: 1,
 		},
 		{
-			fieldname: "slow_threshold",
-			label: __("Slow if Avg Monthly Sales <"),
+			fieldname: "slow_percent",
+			label: __("Slow Moving % (bottom items)"),
 			fieldtype: "Float",
-			default: 10,
+			default: 30,
+			reqd: 1,
 		},
 	],
 
