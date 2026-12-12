@@ -50,6 +50,7 @@ doctype_js = {
     "Opportunity" : "public/js/opportunity.js",
     "Sales Invoice" : "public/js/sales_invoice.js",
     "Landed Cost Voucher" : "public/js/landed_cost_voucher.js",
+    "Purchase Invoice" : "public/js/purchase_invoice.js",
     }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 doctype_list_js = {

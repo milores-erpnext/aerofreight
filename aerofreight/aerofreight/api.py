@@ -361,7 +361,7 @@ def custom_aero_cancel_payment_entry(name, status):
 	return True
 
 @frappe.whitelist()
-def download_invoices_zip(names, print_format=None, no_letterhead=0, letterhead=None, options=None):
+def download_invoices_zip(doctype, names, print_format=None, no_letterhead=0, letterhead=None, options=None):
     names = json.loads(names)
     pdf_options = json.loads(options) if options else {}
     no_letterhead = int(no_letterhead)
@@ -371,7 +371,7 @@ def download_invoices_zip(names, print_format=None, no_letterhead=0, letterhead=
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
         for name in names:
             pdf = frappe.get_print(
-                "Sales Invoice",
+                doctype,
                 name,
                 print_format,
                 as_pdf=True,
