@@ -107,7 +107,8 @@ function print_gta(doctype, docs) {
 
         const url =
             "/api/method/aerofreight.aerofreight.api.download_invoices_zip?" +
-            "names=" + encodeURIComponent(JSON.stringify(names)) +
+            "doctype=" + encodeURIComponent(doctype) +
+            "&names=" + encodeURIComponent(JSON.stringify(names)) +
             "&print_format=" + encodeURIComponent(print_format) +
             "&no_letterhead=" + (with_letterhead ? "0" : "1") +
             "&letterhead=" + encodeURIComponent(args.letter_sel) +
