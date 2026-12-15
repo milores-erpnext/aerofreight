@@ -98,7 +98,17 @@ def execute(filters=None):
     # -----------------------------
     # Fetch AR Summary Ageing
     # -----------------------------
-    ar_filters = copy.deepcopy(filters or {})
+    ar_filters = frappe._dict(copy.deepcopy(filters or {}))
+
+    # AR report expects list-type values for these filters
+    for key in ("party", "customer_group", "territory", "sales_partner", "sales_person"):
+        val = ar_filters.get(key)
+        if val and not isinstance(val, (list, tuple, set)):
+            ar_filters[key] = [v.strip() for v in str(val).split(",") if v.strip()]
+
+    # Age the receivables as of the end of the selected period
+    ar_filters["report_date"] = ar_filters.get("to_date")
+
     _, ar_data = ar_summary_execute(ar_filters)
 
     ageing_map = {}
