@@ -9,7 +9,7 @@ from frappe.desk.doctype.notification_log.notification_log import (
 from frappe.utils import getdate, today
 import io, zipfile, json
 from frappe.utils.pdf import get_pdf
-
+from erpnext.assets.doctype.asset.depreciation import post_depreciation_entries
 
 @frappe.whitelist()
 def get_accounts_manager_for_custodian(custodian):
@@ -384,3 +384,7 @@ def download_invoices_zip(doctype, names, print_format=None, no_letterhead=0, le
     frappe.response["filename"] = f"GTA_{today()}.zip"
     frappe.response["filecontent"] = zip_buffer.getvalue()
     frappe.response["type"] = "download"
+
+def run_depreciation():
+    post_depreciation_entries()
+	

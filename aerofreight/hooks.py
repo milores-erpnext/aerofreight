@@ -193,6 +193,9 @@ scheduler_events = {
     },
     "daily": [
         "aerofreight.tasks.kyc_expiry.send_kyc_expiry_assignments"
+    ],
+    "daily_maintenance": [
+        "aerofreight.aerofreight.api.run_depreciation",
     ]
 }
 
