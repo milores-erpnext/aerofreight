@@ -470,7 +470,7 @@
    "link_filters": null,
    "mandatory_depends_on": null,
    "mask": 0,
-   "modified": "2026-12-09 10:39:04.016436",
+   "modified": "2026-12-14 15:39:04.016436",
    "modified_by": "Administrator",
    "module": null,
    "name": "Sales Invoice-custom_sales_type",
