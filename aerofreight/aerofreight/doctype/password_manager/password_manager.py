@@ -35,23 +35,101 @@ def get_password_value(docname):
 
 
 
+@frappe.whitelist()
+def get_employee_names(docname):
+    doc = frappe.get_doc("Password Manager", docname)
+
+    # Verify access to the Password Manager document
+    doc.check_permission("read")
+
+    employee_ids = [row.employee for row in doc.employees if row.employee]
+
+    if not employee_ids:
+        return {}
+
+    employees = frappe.get_all(
+        "Employee",
+        filters={"name": ["in", employee_ids]},
+        fields=["name", "employee_name"],
+    )
+
+    return {
+        employee.name: employee.employee_name
+        for employee in employees
+    }
+
+
+@frappe.whitelist()
+def get_employee_name(employee):
+    frappe.has_permission("Password Manager", "create", throw=True)
+    return frappe.db.get_value("Employee", employee, "employee_name")
+
+
+
+
 def get_permission_query_conditions(user=None):
     user = user or frappe.session.user
 
-    # Only the actual Administrator account can see all records
     if user == "Administrator":
         return ""
 
-    # Show only records created by the logged-in user
-    return f"`tabPassword Manager`.owner = {frappe.db.escape(user)}"
+    conditions = [
+        f"""(
+            `tabPassword Manager`.owner = {frappe.db.escape(user)}
+            AND `tabPassword Manager`.show_password != 'Only to selected employees'
+        )""",
+        "`tabPassword Manager`.show_password = 'To All'",
+    ]
+
+    employee = _get_employee(user)
+
+    if employee:
+        child_doctype = frappe.get_meta("Password Manager").get_field("employees").options
+
+        conditions.append(f"""(
+            `tabPassword Manager`.show_password = 'Only to selected employees'
+            AND EXISTS (
+                SELECT 1 FROM `tab{child_doctype}` emp
+                WHERE emp.parent = `tabPassword Manager`.name
+                AND emp.parenttype = 'Password Manager'
+                AND emp.parentfield = 'employees'
+                AND emp.employee = {frappe.db.escape(employee)}
+            )
+        )""")
+
+    return "(" + " OR ".join(conditions) + ")"
 
 
-def has_permission(doc, user=None, permission_type=None):
+
+def has_permission(doc, ptype=None, user=None):
     user = user or frappe.session.user
 
-    # Actual Administrator account can access all records
-    if user == "Administrator":
+    if user == "Administrator" or ptype == "create" or doc.is_new():
         return True
 
-    # Other users can access only their own records
-    return doc.owner == user
+    # Check the saved option, not unsaved changes from the browser
+    visibility = frappe.db.get_value("Password Manager", doc.name, "show_password")
+
+    # Tagged employees can see, edit and delete
+    if visibility == "Only to selected employees":
+        if ptype not in (None, "read", "write", "delete"):
+            return False
+
+        employee = _get_employee(user)
+        return bool(employee) and bool(frappe.db.exists(
+            frappe.get_meta("Password Manager").get_field("employees").options,
+            {
+                "parent": doc.name,
+                "parenttype": "Password Manager",
+                "parentfield": "employees",
+                "employee": employee,
+            },
+        ))
+
+    if doc.owner == user:
+        return True
+
+    if visibility == "To All":
+        return ptype in (None, "read", "write", "delete")
+
+    return False

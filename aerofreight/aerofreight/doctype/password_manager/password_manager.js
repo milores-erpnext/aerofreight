@@ -30,11 +30,19 @@ frappe.ui.form.on("Password Manager", {
     },
 
     show_password(frm) {
-        frm.toggle_reqd("employees", frm.doc.show_password === "Only to selected employees");
+        if (frm.doc.show_password !== "Only to selected employees") {
+            frm.clear_table("employees");
+            frm.refresh_field("employees");
+        }
+
+        frm.toggle_reqd(
+            "employees",
+            frm.doc.show_password === "Only to selected employees"
+        );
     },
     go(frm) {
         if (frm.doc.url) {
-                window.open(frm.doc.url, "_blank");
+            window.open(frm.doc.url, "_blank");
         }
     },
     employees(frm) {
@@ -43,42 +51,38 @@ frappe.ui.form.on("Password Manager", {
 });
 
 
-
-
 async function show_employee_names(frm) {
     const control = frm.fields_dict.employees;
     if (!control) return;
 
-    const rows = frm.doc.employees || [];
     const link_field = control.get_link_field().fieldname;
+    const get_values = () => (frm.doc.employees || []).map(row => row[link_field]);
+    const employee_names = control.employee_names || (control.employee_names = {});
 
-    const employee_names = {};
+    const is_read_only =
+        control.df.read_only ||
+        (!frm.is_new() && frm.doc.owner !== frappe.session.user);
 
-    await Promise.all(rows.map(async (row) => {
-        const employee_id = row[link_field];
-
-        if (!employee_id) return;
-
-        const response = await frappe.db.get_value(
-            "Employee",
-            employee_id,
-            "employee_name"
-        );
-
-        employee_names[employee_id] =
-            response.message?.employee_name || employee_id;
-    }));
-
+    // Set this up first, so it also works on new and empty entries
     control.get_pill_html = function (value) {
-        const label = employee_names[value] || value;
-        const encoded_value = encodeURIComponent(value);
+        if (!(value in employee_names)) {
+            employee_names[value] = value; // show the ID while loading
+
+            frappe.xcall(
+                "aerofreight.aerofreight.doctype.password_manager.password_manager.get_employee_name",
+                { employee: value }
+            ).then(name => {
+                employee_names[value] = name || value;
+                control.set_pill_html(get_values());
+            });
+        }
 
         return `
             <button type="button"
                 class="data-pill btn tb-selected-value"
-                data-value="${encoded_value}">
+                data-value="${encodeURIComponent(value)}">
                 <span class="btn-link-to-form">
-                    ${frappe.utils.escape_html(label)}
+                    ${frappe.utils.escape_html(employee_names[value])}
                 </span>
                 <span class="btn-remove">
                     ${frappe.utils.icon("x")}
@@ -87,6 +91,26 @@ async function show_employee_names(frm) {
         `;
     };
 
-    const values = rows.map(row => row[link_field]);
-    control.set_pill_html(values);
+    if (!get_values().length) return;
+
+    // Names of the already saved employees
+    if (!frm.is_new()) {
+        try {
+            const response = await frappe.call({
+                method: "aerofreight.aerofreight.doctype.password_manager.password_manager.get_employee_names",
+                args: { docname: frm.doc.name }
+            });
+            Object.assign(employee_names, response.message || {});
+        } catch (error) {
+            console.error("Unable to fetch employee names:", error);
+        }
+    }
+
+    if (is_read_only) {
+        control.$wrapper.find(".control-value")
+            .text(get_values().map(v => employee_names[v] || v).join(", "));
+        return;
+    }
+
+    control.set_pill_html(get_values());
 }
