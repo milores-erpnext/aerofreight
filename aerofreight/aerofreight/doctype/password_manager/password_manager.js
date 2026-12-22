@@ -3,6 +3,9 @@
 
 frappe.ui.form.on("Password Manager", {
     refresh(frm) {
+        show_employee_names(frm);
+        frm.set_df_property("url", "read_only", !!frm.doc.url);
+
         if (frm.is_new()) return;
 
         frm.add_custom_button(__("Show Password"), () => {
@@ -33,5 +36,57 @@ frappe.ui.form.on("Password Manager", {
         if (frm.doc.url) {
                 window.open(frm.doc.url, "_blank");
         }
+    },
+    employees(frm) {
+        show_employee_names(frm);
     }
 });
+
+
+
+
+async function show_employee_names(frm) {
+    const control = frm.fields_dict.employees;
+    if (!control) return;
+
+    const rows = frm.doc.employees || [];
+    const link_field = control.get_link_field().fieldname;
+
+    const employee_names = {};
+
+    await Promise.all(rows.map(async (row) => {
+        const employee_id = row[link_field];
+
+        if (!employee_id) return;
+
+        const response = await frappe.db.get_value(
+            "Employee",
+            employee_id,
+            "employee_name"
+        );
+
+        employee_names[employee_id] =
+            response.message?.employee_name || employee_id;
+    }));
+
+    control.get_pill_html = function (value) {
+        const label = employee_names[value] || value;
+        const encoded_value = encodeURIComponent(value);
+
+        return `
+            <button type="button"
+                class="data-pill btn tb-selected-value"
+                data-value="${encoded_value}">
+                <span class="btn-link-to-form">
+                    ${frappe.utils.escape_html(label)}
+                </span>
+                <span class="btn-remove">
+                    ${frappe.utils.icon("x")}
+                </span>
+            </button>
+        `;
+    };
+
+    const values = rows.map(row => row[link_field]);
+    control.set_pill_html(values);
+}
