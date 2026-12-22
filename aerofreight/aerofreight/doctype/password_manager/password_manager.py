@@ -14,7 +14,7 @@ def _get_employee(user):
 def user_can_view_password(doc, user=None):
     user = user or frappe.session.user
 
-    if user == "Administrator" or "System Manager" in frappe.get_roles(user):
+    if user == "Administrator" in frappe.get_roles(user):
         return True
 
     if doc.show_password == "Only to me" and doc.owner == frappe.session.user:
