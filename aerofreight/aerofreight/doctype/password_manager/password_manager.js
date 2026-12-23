@@ -2,7 +2,28 @@
 // For license information, please see license.txt
 
 frappe.ui.form.on("Password Manager", {
-    refresh(frm) {
+    async refresh(frm) {
+
+
+        // Clear existing password when the user clicks the field
+        const password_field = frm.fields_dict.password;
+
+        if (password_field) {
+            password_field.$wrapper
+                .off("focusin.pm_password")
+                .on("focusin.pm_password", "input", function () {
+
+                    // Clear only once, when editing the existing password
+                    if (!frm.is_new() && !frm.__password_edit_started) {
+                        frm.__password_edit_started = true;
+
+                        this.value = "";
+
+                        frm.set_value("password", "");
+                    }
+                });
+        }
+
         show_employee_names(frm);
         frm.set_df_property("url", "read_only", !!frm.doc.url);
 
@@ -25,8 +46,38 @@ frappe.ui.form.on("Password Manager", {
         });
 
         // Only the creator can change who can see the password
-        frm.set_df_property("show_password", "read_only", frm.doc.owner !== frappe.session.user);
-        frm.set_df_property("employees", "read_only", frm.doc.owner !== frappe.session.user);
+        // frm.set_df_property("show_password", "read_only", frm.doc.owner !== frappe.session.user);
+        // frm.set_df_property("employees", "read_only", frm.doc.owner !== frappe.session.user);
+
+        const can_edit = frappe.session.user === "Administrator" ||
+                        frm.doc.owner === frappe.session.user;
+
+        frm.set_df_property("show_password", "read_only", !can_edit);
+        frm.set_df_property("employees", "read_only", !can_edit);
+
+
+        // employees and admin can edit the visibility settings, but not other users
+        // let can_edit = frappe.session.user === "Administrator" ||
+        //     frm.doc.owner === frappe.session.user;
+
+        // // Allow selected employees to edit when visibility is restricted to them
+        // if (!can_edit && frm.doc.show_password === "Only to selected employees") {
+        //     const employee = await frappe.db.get_value(
+        //         "Employee",
+        //         { user_id: frappe.session.user },
+        //         "name"
+        //     );
+
+        //     const employee_id = employee.message?.name;
+
+        //     can_edit = !!employee_id &&
+        //         (frm.doc.employees || []).some(
+        //             row => row.employee === employee_id
+        //         );
+        // }
+
+        // frm.set_df_property("show_password", "read_only", !can_edit);
+        // frm.set_df_property("employees", "read_only", !can_edit);
     },
 
     show_password(frm) {
@@ -47,6 +98,17 @@ frappe.ui.form.on("Password Manager", {
     },
     employees(frm) {
         show_employee_names(frm);
+    },
+    password(frm) {
+        console.log("Password field clicked");
+        if (!frm.is_new() && frm.fields_dict.password) {
+            frm.fields_dict.password.$input
+                .off("click.pm_password")
+                .on("click.pm_password", function () {
+                    frm.set_value("password", "");
+                    frm.fields_dict.password.$input.val("");
+                });
+        }
     }
 });
 
