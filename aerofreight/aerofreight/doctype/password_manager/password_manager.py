@@ -4,9 +4,26 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils.password import get_decrypted_password
 
 class PasswordManager(Document):
-	pass
+    def validate(self):
+        value = self.password
+
+        # Skip new entries, empty values and unchanged passwords
+        if self.is_new() or not value or set(value) == {"*"}:
+            return
+
+        old = get_decrypted_password(
+            self.doctype, self.name, "password", raise_exception=False
+        )
+        mask = "*" * len(old or "")
+
+        if old and value.startswith(mask):
+            # "****12" becomes old password + "12"
+            self.password = old + value[len(mask):]
+        elif "***" in value:
+            frappe.throw(_("Clear the Password field and type the full password"))
 
 def _get_employee(user):
     return frappe.db.get_value("Employee", {"user_id": user}, "name")
