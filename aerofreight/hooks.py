@@ -173,6 +173,12 @@ has_permission = {
 #     }
 # }
 
+doc_events = {
+    "Sales Invoice": {
+        "validate": "aerofreight.aerofreight.overrides.sales_invoice.validate_sales_invoice"
+    }
+}
+
 # Scheduled Tasks
 # ---------------
 
