@@ -169,6 +169,15 @@ has_permission = {
 # 	}
 # }
 
+
+add_to_apps_screen = [
+    {
+        "name": "password",
+        "title": "Password",
+        "route": "/app/password-manager",
+    }
+]
+
 # doc_events = {
 #     "Customer": {
 #         "validate": "aerofreight.aerofreight.overrides.customer.validate"
