@@ -173,7 +173,7 @@ has_permission = {
 add_to_apps_screen = [
     {
         "name": "password",
-        "title": "Password",
+        "title": "Password Management",
         "route": "/app/password-manager",
     }
 ]
