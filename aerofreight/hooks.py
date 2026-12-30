@@ -51,6 +51,8 @@ doctype_js = {
     "Sales Invoice" : "public/js/sales_invoice.js",
     "Landed Cost Voucher" : "public/js/landed_cost_voucher.js",
     "Purchase Invoice" : "public/js/purchase_invoice.js",
+    "Sales Order" : "public/js/sales_order.js",
+    "Purchase Receipt" : "public/js/purchase_receipt.js"
     }
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 doctype_list_js = {
@@ -233,6 +235,7 @@ override_whitelisted_methods = {
 }
 
 override_doctype_class = {
+    "Report": "aerofreight.aerofreight.overrides.report.CustomReport",
     "Landed Cost Voucher":"aerofreight.aerofreight.overrides.landed_cost_voucher.CustomLandedCostVoucher",
     "Stock Ledger Entry": "aerofreight.aerofreight.overrides.stock_ledger_entry.CustomStockLedgerEntry"
 }
@@ -292,6 +295,12 @@ fixtures = [
     {
         "dt": "Client Script",
         "filters": [["module", "=", "Aerofreight"]]
+    },
+     {
+        "dt": "Property Setter",
+        "filters": [
+            ["name", "=", "Sales Order Item-valuation_rate-permlevel"]
+        ]
     }
 ]
 
